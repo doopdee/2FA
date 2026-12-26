@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Enter phone code{% endblock %}
+{% block steps %}{{ ui.login_steps(2) }}{% endblock %}
+{% block content %}
+  <h1>Enter your phone code</h1>
+  <p>Open your authenticator app and type the code it shows for this account. It changes every 30 seconds.</p>
+  {{ ui.error_message(error) }}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {{ ui.totp_field(error) }}
+    <button class="button">Log in</button>
+  </form>
+  <p class="aside">Lost your phone? <a href="{{ url_for('enter_backup_code') }}">Use a backup code</a></p>
+{% endblock %}

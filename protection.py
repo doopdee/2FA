@@ -1,7 +1,10 @@
 """Backup codes and lockout. Owner: Aleeza.
 
-TEMPORARY: fixed answers so screen work can start. Replace before merging.
+Temporary version: fixed answers. Delete TEMPORARY when the real code
+replaces it.
 """
+
+TEMPORARY = "The backup code is always DEMO-0001, and accounts never lock."
 
 
 def create_backup_codes(user_id):
@@ -20,5 +23,9 @@ def is_locked(user_id):
 
 
 def record_attempt(user_id, kind, success, limit):
-    """Store an attempt; lock the account after `limit` failures."""
-    return None
+    """Store an attempt; lock the account after `limit` failures.
+
+    `kind` is "password", "totp" or "backup_code". Count failures of all
+    kinds together, since the last success. The app records a success only
+    after the second step, so a right password alone does not clear them.
+    """

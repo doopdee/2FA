@@ -1,0 +1,27 @@
+{# Shared pieces. `current` is the number of the step the user is on. #}
+{% macro steps(names, current) %}
+<ol class="steps" aria-label="Progress">
+  {% for name in names %}
+  <li class="{{ 'done' if loop.index < current else 'current' if loop.index == current }}"
+      {% if loop.index == current %}aria-current="step"{% endif %}>
+    <span class="step-number">{{ loop.index }}</span> {{ name }}
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro login_steps(current) %}{{ steps(["Password", "Phone code", "Access"], current) }}{% endmacro %}
+{% macro register_steps(current) %}{{ steps(["Account", "Link phone", "Backup codes"], current) }}{% endmacro %}
+
+{% macro error_message(error) %}
+{% if error %}<p class="error" id="form-error" role="alert">{{ error }}</p>{% endif %}
+{% endmacro %}
+
+{% macro totp_field(error, autofocus=true) %}
+<label for="code">Six digit code</label>
+<input class="code-input" id="code" name="code" type="text" inputmode="numeric"
+       autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7"
+       title="The six digits shown in your authenticator app" required
+       {% if autofocus %}autofocus{% endif %}
+       {% if error %}aria-invalid="true" aria-describedby="form-error"{% endif %}>
+{% endmacro %}

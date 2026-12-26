@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-  <h1>Two Factor Authentication</h1>
-  <p>A password and a six digit code from your authenticator app.</p>
+  <h1>A password alone is not enough</h1>
+  <p>Log in here with two proofs: your password, and a six digit code from the authenticator app on your phone.</p>
+  <div class="actions">
+    <a class="button" href="{{ url_for('register') }}">Create an account</a>
+    <a class="button secondary" href="{{ url_for('login') }}">Log in</a>
+  </div>
 {% endblock %}
