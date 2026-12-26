@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Log in{% endblock %}
+{% block steps %}{{ ui.login_steps(1) }}{% endblock %}
+{% block content %}
+  <h1>Log in</h1>
+  {{ ui.error_message(error) }}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username"
+           autocapitalize="none" spellcheck="false" maxlength="30" required autofocus>
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password"
+           maxlength="128" required>
+
+    <button class="button">Continue</button>
+  </form>
+  <p class="aside">No account yet? <a href="{{ url_for('register') }}">Create one</a></p>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Account locked{% endblock %}
+{% block content %}
+  <h1>Your account is locked for now</h1>
+  <p>There were too many failed attempts. The lock lifts by itself within 5 minutes, and then you can log in again.</p>
+  <p>If the attempts were not yours, someone may be guessing your password. Change it if you use it anywhere else.</p>
+  <div class="actions">
+    <a class="button secondary" href="{{ url_for('login') }}">Back to log in</a>
+  </div>
+{% endblock %}

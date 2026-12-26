@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Dashboard{% endblock %}
+{% block steps %}{{ ui.login_steps(3) }}{% endblock %}
+{% block content %}
+  <h1>You’re in, {{ session.username }}</h1>
+  <p>Both checks passed, so this page is open to you.</p>
+  <dl class="facts">
+    <div><dt>First step</dt><dd>Password</dd></div>
+    <div><dt>Second step</dt><dd>{{ session.method }}</dd></div>
+    <div><dt>Two factor login</dt><dd>On</dd></div>
+  </dl>
+{% endblock %}

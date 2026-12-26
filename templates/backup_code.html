@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Enter a backup code{% endblock %}
+{% block steps %}{{ ui.login_steps(2) }}{% endblock %}
+{% block content %}
+  <h1>Enter a backup code</h1>
+  <p>Use one of the codes you saved when you set up your account. Each code works once.</p>
+  {{ ui.error_message(error) }}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="code">Backup code</label>
+    <input class="mono" id="code" name="code" type="text" autocomplete="off" autocapitalize="none"
+           spellcheck="false" maxlength="40" required autofocus
+           {% if error %}aria-invalid="true" aria-describedby="form-error"{% endif %}>
+    <button class="button">Log in</button>
+  </form>
+  <p class="aside">Have your phone? <a href="{{ url_for('enter_code') }}">Use a phone code</a></p>
+{% endblock %}
