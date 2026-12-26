@@ -3,9 +3,9 @@
 Information Security project, Beaconhouse National University, Fall 2026.
 A login system that needs a password and a TOTP code from an authenticator app.
 
-**Status:** the screens are finished and connected to every module. The modules
-themselves are still temporary versions; the app lists them at the bottom of
-each page until the real code replaces them.
+**Status:** the screens, database and accounts are finished. The other modules
+are still temporary versions; the app lists them at the bottom of each page
+until the real code replaces them.
 
 ## Setup
 
@@ -51,7 +51,9 @@ After pulling new code, run the `pip install` line again in case the packages ch
 5. Log in from a second browser to see the security alert.
 
 While the modules are temporary, the phone code is always `123456`, the backup
-code is `DEMO-0001`, accounts never lock, and accounts disappear when the app stops.
+code is `DEMO-0001` and accounts never lock. Accounts are saved in
+`instance/app.db`, but phone setup is forgotten when the app stops, so you will be
+asked to link your phone again. Delete that file to start with an empty database.
 
 ## Run the tests
 
@@ -61,6 +63,7 @@ code is `DEMO-0001`, accounts never lock, and accounts disappear when the app st
 
 - `tests/test_journey.py` runs the whole journey on the modules as they are, with CSRF on.
   It must still pass after each merge.
+- `tests/test_accounts.py` checks the database, password storage, SQL injection and sessions.
 - `tests/test_screens.py` checks how the app uses each module: lockout, devices and logs.
 
 ## If something goes wrong
@@ -96,6 +99,9 @@ How the app uses them:
   password could reset the count and keep guessing codes.
 - Usernames are lowercased before they reach any module.
 - The app sets the device cookie. `risk.py` creates the token and stores its hash.
+- Open the database with `with db.connect() as conn:`. It saves, closes and undoes
+  errors for you. Pass values through `?`, never inside the SQL text.
+- All times in the database are whole seconds: `int(time.time())`.
 - The database path comes from `DATABASE_PATH`; the tests point it at a throwaway file.
 
 ## Git workflow
