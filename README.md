@@ -3,9 +3,7 @@
 Information Security project, Beaconhouse National University, Fall 2026.
 A login system that needs a password and a TOTP code from an authenticator app.
 
-**Status:** the screens, database and accounts are finished. The other modules
-are still temporary versions; the app lists them at the bottom of each page
-until the real code replaces them.
+**Status:** every module is finished and connected.
 
 ## Setup
 
@@ -50,10 +48,18 @@ After pulling new code, run the `pip install` line again in case the packages ch
 4. Log out, then log in with your password and a new code.
 5. Log in from a second browser to see the security alert.
 
-While the modules are temporary, the phone code is always `123456`, the backup
-code is `DEMO-0001` and accounts never lock. Accounts are saved in
-`instance/app.db`, but phone setup is forgotten when the app stops, so you will be
-asked to link your phone again. Delete that file to start with an empty database.
+The code used in step 2 cannot be used again, so wait for a new one before step 4.
+Accounts are saved in `instance/app.db`. Delete that file to start with an empty database.
+
+## Demo scripts
+
+```powershell
+.\.venv\Scripts\python demo_guessing.py
+.\.venv\Scripts\python demo_database.py
+```
+
+- `demo_guessing.py` shows guessing being stopped. It uses its own throwaway database.
+- `demo_database.py` prints what is stored: no readable passwords, backup codes or secrets.
 
 ## Run the tests
 
@@ -64,6 +70,8 @@ asked to link your phone again. Delete that file to start with an empty database
 - `tests/test_journey.py` runs the whole journey on the modules as they are, with CSRF on.
   It must still pass after each merge.
 - `tests/test_accounts.py` checks the database, password storage, SQL injection and sessions.
+- `tests/test_totp.py` checks phone codes, reuse and secret encryption.
+- `tests/test_risk.py` checks known devices, the new-device alert and the login log.
 - `tests/test_screens.py` checks how the app uses each module: lockout, devices and logs.
 
 ## If something goes wrong
@@ -76,10 +84,9 @@ asked to link your phone again. Delete that file to start with an empty database
 | "This form has expired" | Reload the page. Cookies must be allowed. |
 | Login keeps returning to the first page | Remove `USE_HTTPS` from `.env` unless the site runs on HTTPS. |
 
-## For the team: replacing a temporary module
+## How the modules fit together
 
-Keep the function names and what they return, and delete the module's `TEMPORARY` line.
-The details are written under each function.
+Keep the function names and what they return. The details are written under each function.
 
 | File | Owner | Functions |
 | :-- | :-- | :-- |
