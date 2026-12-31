@@ -12,17 +12,22 @@ import time
 
 import db
 
+# The same 90 days as DEVICE_COOKIE_SECONDS in app.py.
+DEVICE_SECONDS = 90 * 24 * 60 * 60
+
 
 def _hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
 
 def is_known_device(user_id, token):
-    """Return True if this device token was remembered for the user."""
+    """Return True if this device was remembered and seen in the last 90 days."""
+    now = int(time.time())
     with db.connect() as conn:
         found = conn.execute(
-            "UPDATE devices SET last_seen = ? WHERE user_id = ? AND token_hash = ?",
-            (int(time.time()), user_id, _hash(token)),
+            "UPDATE devices SET last_seen = ?"
+            " WHERE user_id = ? AND token_hash = ? AND last_seen > ?",
+            (now, user_id, _hash(token), now - DEVICE_SECONDS),
         ).rowcount
     return found > 0
 
