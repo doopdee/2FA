@@ -8,7 +8,7 @@ import accounts
 import db
 import risk
 import totp_service
-from app import create_app
+from app import DEVICE_COOKIE_SECONDS, create_app
 
 PASSWORD = "correct horse battery"
 
@@ -29,6 +29,11 @@ def user_id():
 def rows(sql):
     with db.connect() as conn:
         return [tuple(row) for row in conn.execute(sql)]
+
+
+def set_last_seen(seconds_ago):
+    with db.connect() as conn:
+        conn.execute("UPDATE devices SET last_seen = ?", (int(time.time()) - seconds_ago,))
 
 
 def test_remembered_device_is_known(user_id):
@@ -52,10 +57,20 @@ def test_only_the_hash_is_stored(user_id, database):
 
 def test_last_seen_is_updated(user_id):
     token = risk.remember_device(user_id)
-    with db.connect() as conn:
-        conn.execute("UPDATE devices SET last_seen = 0")
+    set_last_seen(3600)
     risk.is_known_device(user_id, token)
     assert rows("SELECT last_seen FROM devices")[0][0] >= int(time.time()) - 5
+
+
+def test_device_is_forgotten_after_90_days(user_id):
+    assert risk.DEVICE_SECONDS == DEVICE_COOKIE_SECONDS
+    token = risk.remember_device(user_id)
+    set_last_seen(DEVICE_COOKIE_SECONDS - 60)
+    assert risk.is_known_device(user_id, token)
+    set_last_seen(DEVICE_COOKIE_SECONDS + 60)
+    assert not risk.is_known_device(user_id, token)
+    # The failed check must not bring the old token back to life.
+    assert not risk.is_known_device(user_id, token)
 
 
 def test_events_have_user_ip_and_time(user_id):
