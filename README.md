@@ -95,7 +95,7 @@ Keep the function names and what they return. The details are written under each
 | `accounts.py` | Waleed | `create_user` → id, or `None` if taken<br>`get_user_id` → id or `None`<br>`check_password` → id or `None` |
 | `totp_service.py` | Adeena | `create_secret` → `otpauth://` URI, the same one until setup is finished<br>`verify_totp` → `True`/`False`; the first right code turns 2FA on<br>`is_totp_enabled` → `True`/`False` |
 | `protection.py` | Aleeza | `create_backup_codes` → list of 8 codes<br>`use_backup_code`, `is_locked` → `True`/`False`<br>`record_attempt` → nothing |
-| `risk.py` | Zoya | `is_known_device` → `True`/`False`<br>`remember_device` → new token<br>`log_event` → nothing |
+| `risk.py` | Zoya | `is_known_device` → `True`/`False`<br>`remember_device` → new token<br>`renew_device` → nothing<br>`log_event` → nothing |
 
 `init_db`, `get_user_id` and `is_totp_enabled` were not in the original plan. The app needs them.
 
@@ -106,6 +106,8 @@ How the app uses them:
   password could reset the count and keep guessing codes.
 - Usernames are lowercased before they reach any module.
 - The app sets the device cookie. `risk.py` creates the token and stores its hash.
+- The server forgets a device 90 days after its last completed login; failed logins do not
+  renew it. The browser drops the cookie 90 days after it was set, whichever comes first.
 - Open the database with `with db.connect() as conn:`. It saves, closes and undoes
   errors for you. Pass values through `?`, never inside the SQL text.
 - All times in the database are whole seconds: `int(time.time())`.

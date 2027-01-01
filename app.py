@@ -164,7 +164,9 @@ def complete_login(kind, first_login=False):
     session["method"] = "Backup code" if kind == "backup_code" else "Authenticator app"
 
     log(user_id, "login")
-    if not on_known_device(user_id):
+    if on_known_device(user_id):
+        risk.renew_device(user_id, request.cookies[device_cookie(user_id)])
+    else:
         remember_this_device(user_id)
         if not first_login:
             log(user_id, "new_device")
