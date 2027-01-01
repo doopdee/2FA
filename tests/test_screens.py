@@ -65,6 +65,7 @@ def state(monkeypatch):
         risk: {
             "is_known_device": lambda user_id, token: token in state.tokens,
             "remember_device": remember_device,
+            "renew_device": lambda user_id, token: None,
             "log_event": lambda user_id, event, ip: state.events.append((user_id, event, ip)),
         },
     }

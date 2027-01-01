@@ -21,24 +21,43 @@ def _hash(token):
 
 
 def is_known_device(user_id, token):
-    """Return True if this device was remembered and seen in the last 90 days."""
-    now = int(time.time())
+    """Return True if this device completed a login in the last 90 days.
+
+    Only looks. This also runs after a wrong password or code, which must not
+    renew the 90 days; `renew_device` does that.
+    """
     with db.connect() as conn:
         found = conn.execute(
-            "UPDATE devices SET last_seen = ?"
-            " WHERE user_id = ? AND token_hash = ? AND last_seen > ?",
-            (now, user_id, _hash(token), now - DEVICE_SECONDS),
-        ).rowcount
-    return found > 0
+            "SELECT 1 FROM devices WHERE user_id = ? AND token_hash = ? AND last_seen > ?",
+            (user_id, _hash(token), int(time.time()) - DEVICE_SECONDS),
+        ).fetchone()
+    return found is not None
+
+
+def renew_device(user_id, token):
+    """Restart the 90 days. Call it only after both login steps succeeded."""
+    with db.connect() as conn:
+        conn.execute(
+            "UPDATE devices SET last_seen = ? WHERE user_id = ? AND token_hash = ?",
+            (int(time.time()), user_id, _hash(token)),
+        )
 
 
 def remember_device(user_id):
-    """Return a new random token. The app puts it in the device cookie."""
+    """Return a new random token. The app puts it in the device cookie.
+
+    Also deletes the user's expired devices, which can never be used again.
+    """
     token = secrets.token_urlsafe(32)
+    now = int(time.time())
     with db.connect() as conn:
         conn.execute(
+            "DELETE FROM devices WHERE user_id = ? AND last_seen <= ?",
+            (user_id, now - DEVICE_SECONDS),
+        )
+        conn.execute(
             "INSERT INTO devices (user_id, token_hash, last_seen) VALUES (?, ?, ?)",
-            (user_id, _hash(token), int(time.time())),
+            (user_id, _hash(token), now),
         )
     return token
 
