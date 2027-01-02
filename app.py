@@ -406,5 +406,9 @@ def create_app(test_config=None):
     return app
 
 
+# Hosts such as Vercel import this file and look for a Flask app named `app`.
+app = create_app()
+
+
 if __name__ == "__main__":
-    create_app().run(debug=os.environ.get("FLASK_DEBUG") == "1")
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
