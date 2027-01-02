@@ -6,7 +6,6 @@ hash has its own random salt, so equal passwords get different hashes.
 """
 
 import secrets
-import sqlite3
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
@@ -27,10 +26,10 @@ def create_user(username, password):
     try:
         with db.connect() as conn:
             return conn.execute(
-                "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+                "INSERT INTO users (username, password_hash) VALUES (?, ?) RETURNING id",
                 (username, password_hash),
-            ).lastrowid
-    except sqlite3.IntegrityError:
+            ).fetchone()["id"]
+    except db.IntegrityError:
         # The UNIQUE rule decides, so two sign-ups at once cannot both win.
         return None
 

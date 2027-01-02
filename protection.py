@@ -62,6 +62,9 @@ def record_attempt(user_id, kind, success, limit=5):
         return
     now = int(time.time())
     with db.connect() as conn:
+        # Changes nothing, but locks the user's row, so failures that arrive
+        # together are counted one after another and cannot miss each other.
+        conn.execute("UPDATE users SET locked_until = locked_until WHERE id = ?", (user_id,))
         conn.execute(
             "INSERT INTO attempts (user_id, kind, success, created_at) VALUES (?, ?, ?, ?)",
             (user_id, kind, int(success), now),
@@ -71,14 +74,14 @@ def record_attempt(user_id, kind, success, limit=5):
         # Count failures since the last full login or the end of the last lock.
         # A correct password alone does NOT reset the count.
         failures = conn.execute(
-            """SELECT COUNT(*) FROM attempts
+            """SELECT COUNT(*) AS total FROM attempts
                WHERE user_id = ? AND success = 0
                  AND created_at >= COALESCE((SELECT locked_until FROM users WHERE id = ?), 0)
                  AND id > COALESCE((SELECT MAX(id) FROM attempts
                                     WHERE user_id = ? AND success = 1
                                       AND kind IN ('totp', 'backup_code')), 0)""",
             (user_id, user_id, user_id),
-        ).fetchone()[0]
+        ).fetchone()["total"]
         if failures >= limit:
             conn.execute(
                 "UPDATE users SET locked_until = ? WHERE id = ?",

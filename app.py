@@ -189,10 +189,13 @@ def pending_required(view):
         user_id = session.get("pending_user_id")
         if user_id is None:
             return redirect(url_for("login"))
-        expired = time.time() - session["pending_since"] > PENDING_SECONDS
-        if expired or not account_exists(user_id):
+        if time.time() - session["pending_since"] > PENDING_SECONDS:
             session.clear()
             flash("That took too long. Log in again.")
+            return redirect(url_for("login"))
+        if not account_exists(user_id):
+            session.clear()
+            flash("This account is no longer in the database. Create it again.")
             return redirect(url_for("login"))
         if protection.is_locked(user_id):
             return locked_page()

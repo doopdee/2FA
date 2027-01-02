@@ -13,7 +13,7 @@ LAST_ROWS = 8
 
 def main():
     load_dotenv()
-    if not db.database_path().exists():
+    if not db.database_url() and not db.database_path().exists():
         print("There is no database yet. Start the app and create an account first.")
         return
     with db.connect() as conn:

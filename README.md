@@ -52,6 +52,18 @@ After pulling new code, run the `pip install` line again in case the packages ch
 The code used in step 2 cannot be used again, so wait for a new one before step 4.
 Accounts are saved in `instance/app.db`. Delete that file to start with an empty database.
 
+## Put it on Vercel
+
+Vercel runs several copies of the site, and they do not share files. All of them must use one
+Postgres database, or an account made on one copy is missing on the next.
+
+1. In the Vercel project, open **Storage**, create a Postgres database such as Neon, and connect
+   it to the project. Check that this added `DATABASE_URL` under **Environment Variables**.
+2. In the same place, check that `SECRET_KEY` and `TOTP_ENCRYPTION_KEY` are set, and set
+   `USE_HTTPS` to `1`. Do not change the two keys later: a new `TOTP_ENCRYPTION_KEY` breaks every
+   linked phone.
+3. Deploy again. The tables are created when the site starts.
+
 ## Demo scripts
 
 ```powershell
@@ -74,6 +86,8 @@ Accounts are saved in `instance/app.db`. Delete that file to start with an empty
 - `tests/test_passwords.py` checks which new passwords are refused.
 - `tests/test_totp.py` checks phone codes, reuse and secret encryption.
 - `tests/test_risk.py` checks known devices, the new-device alert and the login log.
+- `tests/test_postgres.py` checks the shared database. It is skipped unless `TEST_DATABASE_URL`
+  is the address of a Postgres server for testing.
 - `tests/test_screens.py` checks how the app uses each module: lockout, devices and logs.
 
 ## If something goes wrong
@@ -81,6 +95,7 @@ Accounts are saved in `instance/app.db`. Delete that file to start with an empty
 | Problem | Fix |
 | :-- | :-- |
 | `SECRET_KEY is not set` | Run step 3. |
+| `DATABASE_URL is not set` | Follow "Put it on Vercel". |
 | `No module named ...` | Run the `pip install` line in step 2 again. |
 | Every phone code is rejected | Set the phone and computer clocks to automatic time. |
 | The phone shows a long key, no six digit code | The camera app opened a passwords app. Scan from inside an authenticator app. |
@@ -115,7 +130,8 @@ How the app uses them:
 - Open the database with `with db.connect() as conn:`. It saves, closes and undoes
   errors for you. Pass values through `?`, never inside the SQL text.
 - All times in the database are whole seconds: `int(time.time())`.
-- The database path comes from `DATABASE_PATH`; the tests point it at a throwaway file.
+- If `DATABASE_URL` is set, the data is in that Postgres database, so SQL must work on both.
+- Otherwise the database path comes from `DATABASE_PATH`; the tests point it at a throwaway file.
 
 ## Git workflow
 

@@ -296,6 +296,15 @@ def test_password_step_expires(client, state, monkeypatch):
     assert "took too long" in client.get("/login").text
 
 
+def test_missing_account_is_not_reported_as_a_timeout(client, state, monkeypatch):
+    register(client)
+    monkeypatch.setattr(accounts, "get_user_id", lambda username: None)
+    assert client.post("/setup", data={"code": "123456"}).location == "/login"
+    page = client.get("/login").text
+    assert "no longer in the database" in page
+    assert "took too long" not in page
+
+
 def test_session_ends_if_the_account_is_gone(client, state, monkeypatch):
     register(client)
     client.post("/setup", data={"code": "123456"})
