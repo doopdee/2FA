@@ -118,8 +118,9 @@ def test_full_journey(client):
         ({"username": "a b"}, "3 to 30 letters"),
         ({"password": "short", "confirm": "short"}, "8 to 128"),
         ({"confirm": "different"}, "do not match"),
+        ({"password": "Password1!", "confirm": "Password1!"}, "too easy to guess"),
         ({"username": "taken"}, "taken"),
-        ({"username": "longenough", "password": "LongEnough", "confirm": "LongEnough"}, "different from"),
+        ({"username": "longenough", "password": "LongEnough", "confirm": "LongEnough"}, "contain your username"),
     ],
 )
 def test_register_rejects_bad_input(client, form, message):

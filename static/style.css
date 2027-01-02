@@ -179,6 +179,9 @@ form > .button { width: 100%; margin-top: 1.5rem; }
   overflow-wrap: anywhere;
 }
 
+.instructions { margin: 0 0 1rem; padding-left: 1.25rem; }
+.instructions li { margin-bottom: 0.5rem; }
+
 details { margin-bottom: 1rem; }
 summary { color: var(--accent); cursor: pointer; }
 
