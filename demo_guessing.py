@@ -4,6 +4,7 @@ import tempfile
 
 # Set before using db, so the real database is never touched.
 os.environ["DATABASE_PATH"] = os.path.join(tempfile.mkdtemp(), "demo.db")
+os.environ["DATABASE_URL"] = ""
 
 import db
 import protection as p
