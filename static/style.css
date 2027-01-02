@@ -1,15 +1,37 @@
 :root {
-  --ink: #17262b;
-  --muted: #55676d;
-  --line: #c9d4d6;
-  --page: #e9eff0;
-  --card: #ffffff;
-  --accent: #0b6470;
-  --accent-dark: #084b54;
-  --danger: #a3271f;
-  --danger-bg: #fcefed;
-  --warn-bg: #fff3d1;
+  color-scheme: dark;
+  --ink: #eceae2;
+  --muted: #a9aca0;
+  --line: #3c4037;
+  --field-line: #7b8072;
+  --page: #11130f;
+  --card: #1a1d18;
+  --field: #0d0f0c;
+  --accent: #f2a900;
+  --accent-light: #ffc533;
+  --glow: rgb(242 169 0 / 0.4);
+  --on-accent: #14130d;
+  --danger: #ff9580;
+  --danger-bg: #371813;
+  --warn-bg: #3a2c08;
+  --zone: #5a9be0;
+  --zone-tint: rgb(29 79 134 / 0.26);
+  --edge: clamp(1rem, 7vw, 7rem);
+  /* Where the play zone sits on the map. */
+  --zx: 70vw;
+  --zy: 52vh;
+  --cut: 0.625rem;
+  --display: Bahnschrift, "Roboto Condensed", "Arial Narrow", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+}
+
+/* The locked screen turns the whole interface red. */
+.alert {
+  --accent: #ff5c47;
+  --accent-light: #ff8a78;
+  --glow: rgb(255 92 71 / 0.4);
+  --zone: #ff5c47;
+  --zone-tint: rgb(150 30 22 / 0.28);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -17,100 +39,517 @@
 [hidden] { display: none !important; }
 
 body {
-  margin: 0;
   min-height: 100vh;
+  margin: 0;
   font: 1rem/1.5 "Segoe UI", system-ui, sans-serif;
-  background: var(--page);
   color: var(--ink);
+  background: var(--page);
+  overflow-x: hidden;
+  /* A column, so the panel can sit in the middle of the space under the header. */
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 2rem;
 }
 
+/* ---------- The map behind everything ---------- */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: -1.5rem;
+  z-index: -1;
+  /* wires.svg draws pulses running along some of the map's lines. */
+  background: url("wires.svg") right center / cover no-repeat, url("backdrop.svg") right center / cover no-repeat;
+  transform: translate(calc(var(--mx, 0) * -8px), calc(var(--my, 0) * -8px));
+  transition: transform 0.5s ease-out;
+}
+
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  transform: translate(calc(var(--mx, 0) * -20px), calc(var(--my, 0) * -20px));
+  transition: transform 0.5s ease-out;
+}
+
+/* Darkens the side the forms sit on. */
+.hud::after {
+  content: "";
+  position: absolute;
+  inset: -2rem;
+  background:
+    linear-gradient(90deg, var(--page) 12%, rgb(17 19 15 / 0.45) 55%, transparent 80%),
+    radial-gradient(circle at var(--zx) var(--zy), transparent 35vmin, rgb(17 19 15 / 0.55) 110vmin);
+}
+
+@media (min-width: 40.01rem) {
+  /* Panels sit in the middle, so the zone moves right and the map shows on both sides. */
+  body:not(.home) { --zx: 78vw; }
+
+  body:not(.home) .hud::after {
+    background: radial-gradient(circle at 50% 50%, rgb(17 19 15 / 0.7) 20rem, rgb(17 19 15 / 0.25) 75vmax);
+  }
+}
+
+/* The zone closes in on the white circle once a minute. */
+.zone, .safe {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.zone {
+  left: calc(var(--zx) - 44vmin);
+  top: calc(var(--zy) - 44vmin);
+  width: 88vmin;
+  height: 88vmin;
+  border: 4px solid var(--zone);
+  box-shadow: 0 0 0 150vmax var(--zone-tint), 0 0 28px var(--zone), inset 0 0 28px var(--zone-tint);
+  will-change: transform;
+  animation: zone 60s var(--sync, 0s) linear infinite;
+}
+
+.safe {
+  left: calc(var(--zx) - 11vmin);
+  top: calc(var(--zy) - 26vmin);
+  width: 40vmin;
+  height: 40vmin;
+  border: 2px solid var(--ink);
+  animation: safe 60s var(--sync, 0s) linear infinite;
+}
+
+.pin {
+  position: absolute;
+  left: calc(var(--zx) + 12vmin);
+  top: calc(var(--zy) - 9vmin);
+}
+
+.pin::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  bottom: 0;
+  width: 22px;
+  height: 30px;
+  background: var(--accent);
+  clip-path: path("M11 30 1.5 14.5a11 11 0 1 1 19 0Z");
+}
+
+.pin::after {
+  content: "";
+  position: absolute;
+  left: -9px;
+  top: -9px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: ping 2.4s ease-out infinite;
+}
+
+/* A plane crosses the map before the zone starts to close. */
+.flight {
+  position: absolute;
+  left: 38vw;
+  top: -4vmin;
+  opacity: 0;
+  animation: fly 60s var(--sync, 0s) linear infinite;
+}
+
+.flight::before {
+  content: "";
+  position: absolute;
+  right: 18px;
+  top: -1px;
+  width: 40vmin;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px);
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+
+.flight::after {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  background: var(--ink);
+  clip-path: polygon(100% 50%, 62% 42%, 45% 0, 34% 0, 42% 40%, 14% 38%, 6% 22%, 0 22%, 6% 50%,
+    0 78%, 6% 78%, 14% 62%, 42% 60%, 34% 100%, 45% 100%, 62% 58%);
+}
+
+@keyframes zone {
+  0%, 25% { transform: none; opacity: 1; }
+  80%, 92% { transform: translate(9vmin, -6vmin) scale(0.4545); opacity: 1; }
+  95% { transform: translate(9vmin, -6vmin) scale(0.4545); opacity: 0; }
+  96% { transform: none; opacity: 0; }
+  100% { transform: none; opacity: 1; }
+}
+
+@keyframes safe {
+  0%, 80%, 92%, 100% { box-shadow: none; }
+  86% { box-shadow: 0 0 30px var(--ink), inset 0 0 30px rgb(236 234 226 / 0.4); }
+}
+
+@keyframes ping {
+  from { transform: scale(0.4); opacity: 1; }
+  to { transform: scale(4); opacity: 0; }
+}
+
+@keyframes fly {
+  0% { transform: translate(0, 0) rotate(36.87deg); opacity: 0; }
+  1%, 21% { opacity: 0.85; }
+  22%, 100% { transform: translate(88vmax, 66vmax) rotate(36.87deg); opacity: 0; }
+}
+
+/* ---------- Page ---------- */
+
 a { color: var(--accent); }
+a:hover { color: var(--accent-light); }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+h1, .site-header a, .button, .steps, label {
+  font-family: var(--display);
+  font-stretch: condensed;
+  text-transform: uppercase;
 }
 
 .site-header {
+  position: relative;
+  margin-bottom: 1.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-  max-width: 30rem;
-  margin: 0 auto;
-  padding: 1.5rem 1rem 1rem;
+  min-height: 4rem;
+  padding: 0.75rem var(--edge);
+  background: rgb(13 15 12 / 0.8);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(12px);
 }
 
 .site-header a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
   color: var(--ink);
-  font-weight: 600;
   text-decoration: none;
 }
 
+.site-header a::before {
+  content: "";
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  background: url("favicon.svg") center / contain no-repeat;
+  filter: drop-shadow(0 0 10px var(--glow));
+}
+
+/* A drifting compass strip, as at the top of a game screen. */
+.compass {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24rem;
+  height: 2rem;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+}
+
+.compass::before {
+  content: "";
+  position: absolute;
+  inset: 0 -720px 0 0;
+  background: url("compass.svg") 0 0 / 720px 100% repeat-x;
+  animation: drift 120s var(--sync, 0s) linear infinite;
+}
+
+.compass::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 5px);
+  top: 0;
+  width: 10px;
+  height: 7px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+@keyframes drift { to { transform: translateX(-720px); } }
+
 main {
-  max-width: 28rem;
-  margin: 0 auto 3rem;
+  position: relative;
+  width: calc(100% - 2rem);
+  max-width: 29rem;
+  margin: auto;
   padding: 2rem;
-  background: var(--card);
-  border-radius: 10px;
+  background: rgb(22 25 20 / 0.86);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  box-shadow: 0 -6px 28px -12px var(--accent), 0 2rem 5rem rgb(0 0 0 / 0.5);
+  backdrop-filter: blur(14px);
+  view-transition-name: panel;
+}
+
+/* Corner brackets along the bottom edge. */
+main::before {
+  content: "";
+  position: absolute;
+  inset: auto -1px -1px;
+  height: 1rem;
+  border: 2px solid var(--accent);
+  border-top: 0;
+  mask-image: linear-gradient(90deg, #000 1rem, transparent 0 calc(100% - 1rem), #000 0);
+  pointer-events: none;
+}
+
+/* A scan line crosses each panel once as it opens. */
+main::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-light), transparent);
+  box-shadow: 0 0 18px 2px var(--glow);
+  opacity: 0;
+  pointer-events: none;
+  animation: scan 0.9s 0.15s ease-out;
+}
+
+@keyframes scan {
+  from { top: 0; opacity: 1; }
+  to { top: 100%; opacity: 0; }
+}
+
+/* Everything in a panel rises into place, one piece after another. */
+main > * { animation: rise 0.45s calc(var(--i, 8) * 55ms) cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+main > :nth-child(1) { --i: 1; }
+main > :nth-child(2) { --i: 2; }
+main > :nth-child(3) { --i: 3; }
+main > :nth-child(4) { --i: 4; }
+main > :nth-child(5) { --i: 5; }
+main > :nth-child(6) { --i: 6; }
+main > :nth-child(7) { --i: 7; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
 }
 
 h1 {
   margin: 0 0 0.75rem;
-  font-size: 1.625rem;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: break-word;
   text-wrap: balance;
 }
 
 p { margin: 0 0 1rem; }
 
-/* Progress through the two proofs */
+/* The start screen has no panel: the headline sits straight on the map. */
+.home main {
+  max-width: 42rem;
+  margin: clamp(2.5rem, 14vh, 9rem) var(--edge) 3rem;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.home main::before, .home main::after { display: none; }
+
+.home h1 {
+  margin-bottom: 1.25rem;
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  line-height: 0.95;
+  text-shadow: 0 0 3rem rgb(0 0 0 / 0.8);
+}
+
+.home h1::before {
+  content: "";
+  display: block;
+  width: 5rem;
+  height: 0.5rem;
+  margin: 0 0 1.5rem 0.25rem;
+  background: var(--accent);
+  box-shadow: 0 0 20px var(--glow);
+  transform: skewX(-30deg);
+  transform-origin: left;
+  animation: grow 0.6s 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes grow { from { transform: skewX(-30deg) scaleX(0); } }
+
+.home main > p { max-width: 30rem; font-size: 1.125rem; }
+.home .button { min-width: 11rem; padding: 0.875rem 1.75rem; font-size: 1.25rem; }
+
+/* The page you reach after both checks. */
+.win h1 {
+  color: var(--accent);
+  background: linear-gradient(100deg, var(--accent) 40%, #fff3c4 50%, var(--accent) 60%) 100% 0 / 300% 100%;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: rise 0.45s 0.1s both, sheen 3.5s 0.6s ease-in-out infinite;
+}
+
+@keyframes sheen { 60%, 100% { background-position: 0 0; } }
+
+.alert h1 {
+  color: var(--accent);
+  animation: rise 0.45s 0.1s both, glitch 4s 1s steps(1) infinite;
+}
+
+@keyframes glitch {
+  0%, 6%, 100% { transform: none; text-shadow: none; }
+  2% { transform: translateX(3px); text-shadow: -3px 0 #39d5ff, 3px 0 #ff2e63; }
+  4% { transform: translateX(-3px); text-shadow: 3px 0 #39d5ff, -3px 0 #ff2e63; }
+}
+
+/* ---------- Progress through the two proofs ---------- */
+
 .steps {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.375rem;
   margin: 0 0 1.75rem;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   color: var(--muted);
 }
 
-.steps li {
-  flex: 1;
-  padding-top: 0.5rem;
-  border-top: 4px solid var(--line);
+.steps li { flex: 1; }
+
+.steps li::before {
+  content: "";
+  display: block;
+  height: 0.5rem;
+  margin-bottom: 0.5rem;
+  background: var(--line);
+  transform: skewX(-30deg);
 }
 
-.steps .done, .steps .current { border-color: var(--accent); }
-.steps .current { color: var(--ink); font-weight: 600; }
+.steps .done::before { background: var(--accent); }
+
+.steps .current::before {
+  background: linear-gradient(90deg, var(--accent) 40%, #fff3c4 50%, var(--accent) 60%) 100% 0 / 300% 100%;
+  box-shadow: 0 0 14px var(--glow);
+  animation: shimmer 2.4s linear infinite;
+}
+
+@keyframes shimmer { to { background-position: 0 0; } }
+
+.steps .current { color: var(--accent); font-weight: 700; }
 .step-number { font-variant-numeric: tabular-nums; }
 
-/* Forms */
+/* ---------- Forms ---------- */
+
 label {
   display: block;
   margin: 1.25rem 0 0.375rem;
+  font-size: 1.0625rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 input {
   width: 100%;
-  padding: 0.625rem 0.75rem;
+  padding: 0.6875rem 0.75rem;
   font: inherit;
   color: inherit;
-  background: var(--card);
-  border: 1px solid #7d8f94;
-  border-radius: 6px;
+  caret-color: var(--accent);
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 0;
+  transition: box-shadow 0.2s;
+}
+
+input:focus {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+  box-shadow: 0 0 22px var(--glow);
 }
 
 input[aria-invalid="true"] { border-color: var(--danger); }
 
-.code-input {
-  font-family: var(--mono);
-  font-size: 1.75rem;
-  letter-spacing: 0.3em;
-  text-align: center;
+/* Browsers paint saved logins pale blue; keep them dark. */
+input:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  box-shadow: inset 0 0 0 100vmax var(--field);
 }
+
+/* Six slots, one per digit. Each digit and its gap are 2ch wide. */
+.code-input {
+  --slot-line: var(--field-line);
+  --slot: linear-gradient(to top, var(--slot-line) 3px, var(--field) 0);
+  display: block;
+  width: 13ch;
+  height: 4rem;
+  margin-left: calc(50% - 6ch);
+  padding: 0 0 0 0.5ch;
+  font-family: var(--mono);
+  font-size: 2.25rem;
+  font-weight: 600;
+  letter-spacing: 1ch;
+  color: var(--accent);
+  background:
+    var(--slot) 0.15ch 0 / 1.7ch 100% no-repeat,
+    var(--slot) 2.15ch 0 / 1.7ch 100% no-repeat,
+    var(--slot) 4.15ch 0 / 1.7ch 100% no-repeat,
+    var(--slot) 6.15ch 0 / 1.7ch 100% no-repeat,
+    var(--slot) 8.15ch 0 / 1.7ch 100% no-repeat,
+    var(--slot) 10.15ch 0 / 1.7ch 100% no-repeat;
+  border: 0;
+  text-shadow: 0 0 18px var(--glow);
+}
+
+.code-input:focus {
+  --slot-line: var(--accent);
+  outline: none;
+  box-shadow: none;
+  filter: drop-shadow(0 0 10px var(--glow));
+}
+
+.code-input[aria-invalid="true"]:not(:focus) { --slot-line: var(--danger); }
+
+/* Counts down to the moment the authenticator app changes its code. */
+.timer {
+  margin: 0.75rem auto 0;
+  font: 600 1rem/1.5 var(--display);
+  font-stretch: condensed;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  width: 16.1rem;
+  max-width: 100%;
+}
+
+.timer::before {
+  content: "";
+  display: block;
+  height: 4px;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(var(--accent), var(--accent)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat var(--line);
+  transition: background-size 0.25s linear;
+}
+
+.timer.ending { color: var(--danger); animation: blink 1s steps(2, jump-none) infinite; }
+.timer.ending::before { background-image: linear-gradient(var(--danger), var(--danger)); }
+
+@keyframes blink { to { opacity: 0.45; } }
 
 .mono { font-family: var(--mono); }
 
@@ -120,34 +559,75 @@ input[aria-invalid="true"] { border-color: var(--danger); }
   color: var(--muted);
 }
 
+/* The cut corner is painted, not clipped, so focus outlines stay whole. */
 .button {
+  position: relative;
   display: inline-block;
-  padding: 0.6875rem 1.25rem;
-  font: inherit;
-  font-weight: 600;
+  padding: 0.6875rem 1.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
   text-align: center;
   text-decoration: none;
-  color: #fff;
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  border-radius: 6px;
+  color: var(--on-accent);
+  background: linear-gradient(-45deg, transparent var(--cut), var(--accent) 0);
+  border: 0;
   cursor: pointer;
+  transition: filter 0.2s, transform 0.1s;
 }
 
-.button:hover { background: var(--accent-dark); }
-.button.secondary { color: var(--accent); background: transparent; }
-.button.secondary:hover { background: var(--page); }
+/* A streak of light crosses the button when the mouse reaches it. */
+.button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.55) 50%, transparent 58%)
+    150% 0 / 250% 100% no-repeat;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut) * 1.414), calc(100% - var(--cut) * 1.414) 100%, 0 100%);
+  pointer-events: none;
+}
+
+.button:hover::after {
+  background-position: -50% 0;
+  transition: background-position 0.55s ease-out;
+}
+
+.button:hover {
+  color: var(--on-accent);
+  background: linear-gradient(-45deg, transparent var(--cut), var(--accent-light) 0);
+  filter: drop-shadow(0 0 14px var(--glow));
+}
+
+.button:active { transform: translateY(2px); }
+
+.button.secondary {
+  color: var(--ink);
+  background: rgb(13 15 12 / 0.7);
+  box-shadow: inset 0 0 0 2px var(--field-line);
+}
+
+.button.secondary::after { clip-path: none; }
+
+.button.secondary:hover {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 form > .button { width: 100%; margin-top: 1.5rem; }
 
 .link-button {
   padding: 0.25rem 0;
   font: inherit;
+  white-space: nowrap;
   color: var(--accent);
   text-decoration: underline;
   background: none;
   border: 0;
   cursor: pointer;
 }
+
+.link-button:hover { color: var(--accent-light); }
 
 .actions {
   display: flex;
@@ -158,29 +638,49 @@ form > .button { width: 100%; margin-top: 1.5rem; }
 
 .aside { margin: 1.5rem 0 0; }
 
-/* Messages */
+/* ---------- Messages ---------- */
+
 .error, .warning, .notice {
+  margin-bottom: 1.25rem;
   padding: 0.75rem 1rem;
-  border-radius: 6px;
+  border-left: 3px solid;
 }
 
-.error { color: var(--danger); background: var(--danger-bg); }
-.warning { background: var(--warn-bg); }
-.notice { background: var(--page); }
+.error {
+  color: var(--danger);
+  background: var(--danger-bg);
+  animation: shake 0.4s 0.15s both;
+}
 
-/* Phone setup and backup codes */
+.warning { color: #ffdc85; background: var(--warn-bg); }
+.notice { background: #2a2e26; border-color: var(--field-line); }
+
+@keyframes shake {
+  0% { opacity: 0; }
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+
+/* ---------- Phone setup and backup codes ---------- */
+
 .qr {
   display: block;
-  margin: 0 auto 1rem;
+  margin: 1.25rem auto 1.5rem;
+  background: #fff; /* Scanners need dark squares on white. */
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
+  box-shadow: 0 0 40px var(--glow);
 }
 
 .key {
   margin: 0.5rem 0 0;
   overflow-wrap: anywhere;
+  color: var(--accent);
 }
 
 .instructions { margin: 0 0 1rem; padding-left: 1.25rem; }
 .instructions li { margin-bottom: 0.5rem; }
+.instructions li::marker { color: var(--accent); font-weight: 700; }
 
 details { margin-bottom: 1rem; }
 summary { color: var(--accent); cursor: pointer; }
@@ -188,14 +688,27 @@ summary { color: var(--accent); cursor: pointer; }
 .codes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.5rem 1.5rem;
+  gap: 0.5rem;
   margin: 0;
-  padding: 1rem 1.25rem;
+  padding: 0;
   list-style: none;
-  font-size: 1.0625rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  font-size: 1.125rem;
 }
+
+.codes li {
+  padding: 0.5rem 0.75rem;
+  background: var(--field);
+  border-left: 3px solid var(--accent);
+  animation: rise 0.4s calc(0.45s + var(--n, 0) * 50ms) both;
+}
+
+.codes li:nth-child(2) { --n: 1; }
+.codes li:nth-child(3) { --n: 2; }
+.codes li:nth-child(4) { --n: 3; }
+.codes li:nth-child(5) { --n: 4; }
+.codes li:nth-child(6) { --n: 5; }
+.codes li:nth-child(7) { --n: 6; }
+.codes li:nth-child(8) { --n: 7; }
 
 .facts { margin: 1.5rem 0 0; }
 
@@ -203,17 +716,19 @@ summary { color: var(--accent); cursor: pointer; }
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.625rem 0;
-  border-top: 1px solid var(--line);
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--field);
+  border-left: 3px solid var(--accent);
 }
 
 .facts dt { color: var(--muted); }
-.facts dd { margin: 0; font-weight: 600; }
+.facts dd { margin: 0; font-weight: 600; color: var(--accent); }
 
 .temporary {
-  max-width: 28rem;
-  margin: -1.5rem auto 3rem;
-  padding: 0 1rem;
+  width: calc(100% - 2rem);
+  max-width: 29rem;
+  margin: 1rem auto;
   font-size: 0.875rem;
   color: var(--muted);
 }
@@ -221,6 +736,41 @@ summary { color: var(--accent); cursor: pointer; }
 .temporary p { margin: 0; font-weight: 600; }
 .temporary ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
 
-@media (max-width: 30rem) {
-  main { padding: 1.5rem 1rem; border-radius: 0; }
+/* ---------- Other screens and settings ---------- */
+
+@media (max-width: 72rem) {
+  .compass { display: none; }
+}
+
+@media (max-width: 40rem) {
+  :root { --zx: 46vw; --zy: 84vh; }
+
+  body::before { background-position: 72% center; }
+  .hud::after { background: linear-gradient(var(--page) 35%, rgb(17 19 15 / 0.35)); }
+  .flight { display: none; }
+
+  main { padding: 1.5rem 1rem; }
+  .home main { margin: 2rem 1rem 3rem; }
+  .site-header a { font-size: 1.0625rem; }
+  h1 { font-size: 2rem; }
+}
+
+@media (max-width: 22rem) {
+  .code-input { font-size: 1.75rem; }
+}
+
+/* Pages blend into each other; the panel changes shape between them. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+
+::view-transition-group(panel) { animation-duration: 0.3s; }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { background-image: url("backdrop.svg"); }
+
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

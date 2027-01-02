@@ -4,12 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Welcome{% endblock %} | Two Factor Authentication</title>
+  <meta name="theme-color" content="#11130f">
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='ui.js') }}"></script>
 </head>
-<body>
+<body class="{% block page_class %}{% endblock %}">
+  <div class="hud" aria-hidden="true">
+    <div class="zone"></div>
+    <div class="safe"></div>
+    <div class="flight"></div>
+    <div class="pin"></div>
+  </div>
   <header class="site-header">
     <a href="{{ url_for('home') }}">Two Factor Authentication</a>
+    <div class="compass" aria-hidden="true"></div>
     {% if session.user_id %}
     <form method="post" action="{{ url_for('logout') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
