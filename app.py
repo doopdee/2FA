@@ -33,6 +33,7 @@ from qrcode.image.svg import SvgPathImage
 
 import accounts
 import db
+import passwords
 import protection
 import risk
 import totp_service
@@ -40,8 +41,6 @@ import totp_service
 load_dotenv()
 
 USERNAME_PATTERN = re.compile(r"[a-z0-9_-]{3,30}")
-MIN_PASSWORD_LENGTH = 8
-MAX_PASSWORD_LENGTH = 128
 
 KNOWN_DEVICE_LIMIT = 5
 NEW_DEVICE_LIMIT = 3
@@ -67,10 +66,9 @@ def registration_error(username, password, confirm):
     """Return a message for the first problem found, or None."""
     if not USERNAME_PATTERN.fullmatch(username):
         return "Use 3 to 30 letters, numbers, hyphens or underscores for the username."
-    if not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
-        return f"Use a password of {MIN_PASSWORD_LENGTH} to {MAX_PASSWORD_LENGTH} characters."
-    if password.lower() == username:
-        return "Use a password that is different from your username."
+    problem = passwords.password_problem(username, password)
+    if problem:
+        return problem
     if password != confirm:
         return "The two passwords do not match."
     return None

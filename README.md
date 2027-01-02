@@ -43,7 +43,8 @@ After pulling new code, run the `pip install` line again in case the packages ch
 ## Try the full journey
 
 1. Choose **Create an account** and pick a username and password.
-2. Scan the QR code with an authenticator app and type the six digit code.
+2. Scan the QR code from inside an authenticator app, not with the phone's camera app, and type
+   the six digit code it shows.
 3. Save the backup codes. They are shown only once.
 4. Log out, then log in with your password and a new code.
 5. Log in from a second browser to see the security alert.
@@ -70,6 +71,7 @@ Accounts are saved in `instance/app.db`. Delete that file to start with an empty
 - `tests/test_journey.py` runs the whole journey on the modules as they are, with CSRF on.
   It must still pass after each merge.
 - `tests/test_accounts.py` checks the database, password storage, SQL injection and sessions.
+- `tests/test_passwords.py` checks which new passwords are refused.
 - `tests/test_totp.py` checks phone codes, reuse and secret encryption.
 - `tests/test_risk.py` checks known devices, the new-device alert and the login log.
 - `tests/test_screens.py` checks how the app uses each module: lockout, devices and logs.
@@ -81,6 +83,7 @@ Accounts are saved in `instance/app.db`. Delete that file to start with an empty
 | `SECRET_KEY is not set` | Run step 3. |
 | `No module named ...` | Run the `pip install` line in step 2 again. |
 | Every phone code is rejected | Set the phone and computer clocks to automatic time. |
+| The phone shows a long key, no six digit code | The camera app opened a passwords app. Scan from inside an authenticator app. |
 | "This form has expired" | Reload the page. Cookies must be allowed. |
 | Login keeps returning to the first page | Remove `USE_HTTPS` from `.env` unless the site runs on HTTPS. |
 
@@ -93,6 +96,7 @@ Keep the function names and what they return. The details are written under each
 | `app.py`, `templates/`, `static/` | Zainab | Screens; calls everything below |
 | `db.py` | Waleed | `init_db()` creates missing tables; runs at every start |
 | `accounts.py` | Waleed | `create_user` → id, or `None` if taken<br>`get_user_id` → id or `None`<br>`check_password` → id or `None` |
+| `passwords.py`, `common_passwords.txt` | Shared | `password_problem` → message, or `None` if the password is fine |
 | `totp_service.py` | Adeena | `create_secret` → `otpauth://` URI, the same one until setup is finished<br>`verify_totp` → `True`/`False`; the first right code turns 2FA on<br>`is_totp_enabled` → `True`/`False` |
 | `protection.py` | Aleeza | `create_backup_codes` → list of 8 codes<br>`use_backup_code`, `is_locked` → `True`/`False`<br>`record_attempt` → nothing |
 | `risk.py` | Zoya | `is_known_device` → `True`/`False`<br>`remember_device` → new token<br>`renew_device` → nothing<br>`log_event` → nothing |

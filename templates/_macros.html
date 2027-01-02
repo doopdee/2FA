@@ -24,4 +24,6 @@
        title="The six digits shown in your authenticator app" required
        {% if autofocus %}autofocus{% endif %}
        {% if error %}aria-invalid="true" aria-describedby="form-error"{% endif %}>
+{# Shown by ui.js, which fills in the seconds. #}
+<p class="timer" id="code-timer" hidden>New code in <span id="code-seconds">30</span>s</p>
 {% endmacro %}

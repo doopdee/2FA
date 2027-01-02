@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 32" font-family="Bahnschrift, Arial Narrow, Arial, sans-serif" text-anchor="middle" fill="#eceae2">
+<path d="M0 0V9M10 0V5M20 0V5M30 0V9M40 0V5M50 0V5M60 0V9M70 0V5M80 0V5M90 0V9M100 0V5M110 0V5M120 0V9M130 0V5M140 0V5M150 0V9M160 0V5M170 0V5M180 0V9M190 0V5M200 0V5M210 0V9M220 0V5M230 0V5M240 0V9M250 0V5M260 0V5M270 0V9M280 0V5M290 0V5M300 0V9M310 0V5M320 0V5M330 0V9M340 0V5M350 0V5M360 0V9M370 0V5M380 0V5M390 0V9M400 0V5M410 0V5M420 0V9M430 0V5M440 0V5M450 0V9M460 0V5M470 0V5M480 0V9M490 0V5M500 0V5M510 0V9M520 0V5M530 0V5M540 0V9M550 0V5M560 0V5M570 0V9M580 0V5M590 0V5M600 0V9M610 0V5M620 0V5M630 0V9M640 0V5M650 0V5M660 0V9M670 0V5M680 0V5M690 0V9M700 0V5M710 0V5M720 0V9" stroke="#a9aca0" stroke-width="1.5"/>
+<text x="0" y="26" font-size="15" font-weight="700">N</text>
+<text x="30" y="26" font-size="11" fill="#a9aca0">15</text>
+<text x="60" y="26" font-size="11" fill="#a9aca0">30</text>
+<text x="90" y="26" font-size="15" font-weight="700">NE</text>
+<text x="120" y="26" font-size="11" fill="#a9aca0">60</text>
+<text x="150" y="26" font-size="11" fill="#a9aca0">75</text>
+<text x="180" y="26" font-size="15" font-weight="700">E</text>
+<text x="210" y="26" font-size="11" fill="#a9aca0">105</text>
+<text x="240" y="26" font-size="11" fill="#a9aca0">120</text>
+<text x="270" y="26" font-size="15" font-weight="700">SE</text>
+<text x="300" y="26" font-size="11" fill="#a9aca0">150</text>
+<text x="330" y="26" font-size="11" fill="#a9aca0">165</text>
+<text x="360" y="26" font-size="15" font-weight="700">S</text>
+<text x="390" y="26" font-size="11" fill="#a9aca0">195</text>
+<text x="420" y="26" font-size="11" fill="#a9aca0">210</text>
+<text x="450" y="26" font-size="15" font-weight="700">SW</text>
+<text x="480" y="26" font-size="11" fill="#a9aca0">240</text>
+<text x="510" y="26" font-size="11" fill="#a9aca0">255</text>
+<text x="540" y="26" font-size="15" font-weight="700">W</text>
+<text x="570" y="26" font-size="11" fill="#a9aca0">285</text>
+<text x="600" y="26" font-size="11" fill="#a9aca0">300</text>
+<text x="630" y="26" font-size="15" font-weight="700">NW</text>
+<text x="660" y="26" font-size="11" fill="#a9aca0">330</text>
+<text x="690" y="26" font-size="11" fill="#a9aca0">345</text>
+<text x="720" y="26" font-size="15" font-weight="700">N</text>
+</svg>

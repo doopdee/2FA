@@ -4,17 +4,32 @@
 {% block steps %}{{ ui.register_steps(2) }}{% endblock %}
 {% block content %}
   <h1>Link your phone</h1>
-  <p>Scan this with an authenticator app, such as Google Authenticator or Microsoft Authenticator.</p>
+  <ol class="instructions">
+    <li>Install an authenticator app, such as Google Authenticator or Microsoft Authenticator.</li>
+    <li>Open <strong>that app</strong>, choose to add an account, and scan this QR code from inside it.
+      Do not use your phone’s camera app.</li>
+  </ol>
   <img class="qr" src="{{ qr }}" alt="QR code for your authenticator app" width="200" height="200">
   <details>
-    <summary>Can’t scan it? Type the key instead</summary>
+    <summary>Can’t scan it? Type the setup key into the app</summary>
     <p class="mono key">{{ secret | batch(4) | map("join") | join(" ") }}</p>
+    <p class="hint">This long key goes into the authenticator app, not into the box below.</p>
   </details>
+  <details>
+    <summary>Did your phone open a passwords app?</summary>
+    <p class="hint">That happens when you scan with the camera app. Close it and scan again from inside
+      the authenticator app. You can also stay in the passwords app: save the key to a login there,
+      then open that login to see a six digit code.</p>
+  </details>
+  <ol class="instructions" start="3">
+    <li>The app now shows a six digit code for TwoFactorDemo that changes every 30 seconds.
+      Type it here.</li>
+  </ol>
   {{ ui.error_message(error) }}
   <form method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ ui.totp_field(error, autofocus=error is not none) }}
-    <p class="hint">Type the code the app shows, to prove the link works.</p>
+    <p class="hint">This proves your phone is linked. You will need a new code each time you log in.</p>
     <button class="button">Turn on two factor login</button>
   </form>
 {% endblock %}
